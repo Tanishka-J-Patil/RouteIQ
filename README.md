@@ -150,25 +150,6 @@ RouteIQ minimizes **total fleet distance with balanced stop counts**. It does **
 
 </details>
 
-## 📚 Documentation
-
-- [Completed product workflow](docs/completed-product-workflow.md)
-- [Product quality pass](docs/product-quality-pass.md)
-- [Controller value evaluation](docs/controller-value-evaluation.md)
-- [Archived previous README](docs/archive/readme-before-quality-20261126.md)
-
-## 👥 Team
-
-B.Tech CSE capstone project, Group P34.
-
-| Name | Role |
-|---|---|
-| _Your name_ | Backend, OSRM integration and testing |
-| _Teammate name_ | _Role_ |
-| _Teammate name_ | _Role_ |
-
-_Replace the placeholders with real names and roles._
-
 ## 🙏 Acknowledgements
 
 [OSRM](https://project-osrm.org/) · [OpenStreetMap](https://www.openstreetmap.org/) · [Ollama](https://ollama.com/) · [FastAPI](https://fastapi.tiangolo.com/) · [React](https://react.dev/) · [Leaflet](https://leafletjs.com/)
