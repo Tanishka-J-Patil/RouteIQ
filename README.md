@@ -1,130 +1,174 @@
-# RouteIQ
+<div align="center">
 
-Delivery-route planning and measured fleet-optimization research. The active product
-uses a React/TypeScript planning workspace, FastAPI, an immutable FleetProblem
-matrix, trusted constructors/local search, and optional declarative Ollama strategies.
-It minimizes total fleet distance with balanced stop counts; it does not model vehicle
-capacity, time windows, service times, live traffic, or fleet finish time.
+# 🚚 RouteIQ
 
-## Run locally
+### Multi-driver delivery route optimization with validated, reproducible results
 
-From the repository root (Python 3.10+):
+Turn a depot, a list of stops and a fleet of drivers into **short, balanced, independently verified routes**, on a live map.
 
-```powershell
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![React](https://img.shields.io/badge/React-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Ollama](https://img.shields.io/badge/Local%20LLM-Ollama-000000)
+![OSRM](https://img.shields.io/badge/Routing-OSRM-5B8DEF)
+
+</div>
+
+---
+
+## ✨ What is RouteIQ?
+
+RouteIQ solves the **Vehicle Routing Problem (VRP)**: given one depot, many delivery stops and several drivers, decide which driver visits which stops, and in what order, so that **total fleet distance is as small as possible** while every driver gets a balanced workload.
+
+It combines classical optimization heuristics with a **fair, reproducible benchmarking framework**, and an optional **local LLM** that proposes search strategies from a safe, fixed menu. The LLM never writes or runs code, and every result is independently checked.
+
+<!-- Add a screenshot: save it as docs/images/route-plan.png, then delete this line and the closing arrow line below.
+<p align="center"><img src="docs/images/route-plan.png" alt="RouteIQ route plan on a live map" width="85%"></p>
+-->
+
+## 🚀 Features
+
+| | |
+|---|---|
+| 🗺️ **Live route planning** | Place a depot, generate or add stops, and see each driver's route on an interactive map |
+| 🧠 **Classical heuristics** | Nearest Neighbor, Cheapest Insertion, Sweep, 2-Opt, Variable Neighborhood Descent (VND), Iterated Local Search (ILS) |
+| 🛣️ **Real-road routing** | Road distances and geometry from OSRM, or an offline synthetic mode |
+| ✅ **Independent validation** | Every solution is re-checked: each stop visited exactly once, depot at both ends, workload limits, cost recomputed |
+| 📊 **Fair comparison** | Immutable problem definition with a SHA-256 fingerprint, so every method solves the identical problem |
+| 🤖 **Optional local AI** | An Ollama model (`qwen3:1.7b`) selects strategy configurations; the trusted engine evaluates them |
+| ⏱️ **Bounded search** | Operation and time budgets keep every request responsive and cancellable |
+
+## 📈 Results
+
+Hybrid VND, measured as mean fleet-distance saving on paired problem sets:
+
+| Comparison | Development | Validation |
+|---|---:|---:|
+| VND vs **NN + 2-Opt** | **31.66%** | **29.34%** |
+| VND vs construction portfolio | 6.36% | 6.53% |
+| VND + ILS vs VND | 0.64% | 0.54% |
+
+- **Real-road example (Pune, 10 stops, 2 drivers):** 21.97 km with Hybrid VND vs 29.69 km with Nearest Neighbor, about **26% shorter**.
+- **AI strategy selection:** on a small 2-case development panel, one LLM-proposed strategy was about **4.2% shorter** than the best trusted seed. This does **not** establish AI superiority, and the app says so.
+
+> Numbers come from the project's own benchmarks. Re-run them with the scripts in `scripts/`.
+
+## ⚡ Quick start
+
+### 1. Backend
+
+Python 3.12 (64-bit) is recommended.
+
+```bash
+python -m venv venv
+# Windows (PowerShell):  .\venv\Scripts\Activate.ps1
+# macOS / Linux:         source venv/bin/activate
+
 python -m pip install -r requirements.txt
 python -B -m uvicorn api.main:app --host 127.0.0.1 --port 8000
 ```
 
-In another terminal:
+### 2. Frontend (new terminal)
 
-```powershell
+```bash
 cd web
 npm ci
 npm run dev
 ```
 
-Open the local Vite URL (normally http://localhost:5173). The Vite wrapper disables
-environment-file loading. The conventional routing workflow needs no LLM credentials.
-Do not expose this local capstone service publicly: application instances, route
-results and optimization jobs live in memory. Use one backend process/worker. Server
-restarts discard those objects; SPA navigation preserves the current draft, but a
-full reload does not provide durable draft storage.
+Open **http://localhost:5173**. API docs are at **http://127.0.0.1:8000/docs**.
 
-## Product workflow
+No API keys or `.env` file are needed for normal routing.
 
-- **Home:** create or return to a route plan.
-- **Route Plan:** persistent controls and numbered stops beside a live map; generate,
-  optimize, inspect drivers, edit, or cancel. Draft changes hide stale route results.
-- **Compare:** independently validated results on the same problem/matrix/units.
-  A completed route is the dependable recommendation. Shorter incomplete incumbents
-  remain visible alternatives. Savings name the historical Nearest Neighbor baseline.
-- **Evolution:** one AI-guided strategy workflow using local Ollama. Two trusted seeds
-  precede bounded LLM proposals. Only a fully completed, independently validated
-  development panel can produce an applicable strategy. Apply recomputes routes on
-  the current plan; an incomplete attempt retains the previous completed route.
-  Development mean distance is never the distance of the current road plan.
+### 3. Optional: local AI (Evolution Lab)
 
-Synthetic mode uses Cartesian coordinates and Euclidean map units. Real-road mode
-uses geographical coordinates, an OSRM distance table (meters), then separate OSRM
-route geometry/duration requests. OpenStreetMap supplies map tiles and attribution.
-These services require network access. Failed geometry stays missing; no straight
-lines are substituted for roads. Address lookup is not configured. Summed driving
-minutes are driver effort, not concurrent fleet completion time.
-
-## Optimization and optional Ollama
-
-Historical Nearest Neighbor, NN + 2-Opt and angular round-robin assignment retain
-their definitions. Trusted construction, portfolio, VND and bounded ILS operate on
-the same canonical matrix. Independent validation checks depot returns, exact stop
-coverage, workload and cost. The conventional hybrid remains the default.
-
-For local AI features, install Ollama separately, then:
-
-```powershell
+```bash
 ollama pull qwen3:1.7b
-ollama list
 ollama serve
 ```
 
-`pull` downloads model weights; do not run it for offline verification. If Ollama is
-already running, a second `serve` is unnecessary. Evolution uses `qwen3:1.7b` by default.
-The provider uses native Ollama structured JSON; it does not silently
-substitute a model. Inference stays local, but latency and hardware requirements
-vary. The model proposes supported configurations/actions, never executable code.
+On a CPU-only laptop, the first model load can take a couple of minutes, so keep the model warm (`ollama run qwen3:1.7b --keepalive 30m "ok"`) before running Evolution.
 
-Adaptive search supplies aggregate problem features and bounded measured feedback.
-The host owns all routes, work/time limits and validation. Mandatory baselines remain;
-optional constructors share a work allocation so feedback can run. Invalid initial
-selection fails closed. Failed feedback retains the trusted schedule with explicit
-`deterministic fallback` attribution. This is adaptive selection, not model training.
-Development-only experience may be imported; held-out outcomes never enter prompts.
+## 🧭 How to use it
 
-## Research and verification
+1. **Home → Set up your first plan.**
+2. **Route Plan:** choose *Synthetic Demo* (offline) or *Real Road Routing*, set drivers and stops, then **Generate Plan**.
+3. **Optimize Routes** and inspect each driver's stops and distance.
+4. **Compare:** run the route comparison to see validated results against the Nearest Neighbor baseline.
+5. **Evolution (optional):** let a local LLM propose a strategy, then apply it to your plan.
 
-See [completed product workflow](docs/completed-product-workflow.md) for the current
-completion policy, verified workflow, live smoke evidence and execution limits.
-The earlier [quality-pass report](docs/product-quality-pass.md) preserves its test results,
-status v2, protocol, screenshots, live/fixture evidence and limitations.
-[Controller methodology](docs/controller-value-evaluation.md) documents the historical
-four-arm study, which did not establish an LLM advantage. Historical results and the
-88 missing Phase 6B measurements are preserved, not backfilled. Current code changes
-require a new frozen protocol; old source-frozen experiments cannot be resumed under
-changed code.
+## 🏗️ Architecture
 
-The new controller v2 protocol retains four end-to-end arms and adds paired static/
-adaptive arms sharing one accepted initial strategy. Reports retain completed-only
-and bounded-incumbent comparisons, actual work/runtime, missing/failure counts and
-case-level uncertainty. Run or reconstruct using `scripts/run_controller_benchmark.py`;
-`audit` reads saved measurements and never reruns missing trials. Held-out execution
-remains blocked pending a separately authorized final frozen protocol.
+```mermaid
+flowchart LR
+    UI["React + TypeScript<br/>map dashboard"] -->|/api| API["FastAPI<br/>routers"]
+    API --> ENG["Routing engine<br/>constructors · VND · ILS"]
+    ENG --> VAL["Independent validator"]
+    API --> OSRM[("OSRM<br/>road distances")]
+    API -.optional.-> OLL[("Ollama<br/>local LLM")]
+    ENG --> FP["FleetProblem<br/>immutable matrix + fingerprint"]
+```
 
-```powershell
+```
+api/        FastAPI routers (instances, routing, optimization, strategies, results)
+engine/     Algorithms: baselines, routing, road (OSRM), strategies, evaluation
+web/        React + TypeScript + Vite frontend
+tests/      Unit and integration tests
+scripts/    Benchmarks, audits and smoke tests
+docs/       Methodology, workflow and quality reports
+```
+
+### Design principles
+
+- **Immutable problem, fair comparison.** All algorithms read the same frozen distance matrix.
+- **Never trust the solver.** A separate validator recomputes cost and checks feasibility.
+- **Strictly improving moves.** A local-search move is accepted only if total distance really drops.
+- **Fail closed.** If the LLM times out or returns an invalid answer, nothing is applied and your current routes stay unchanged.
+- **Declarative AI.** The model chooses from supported configurations. It never executes code.
+
+## 🧪 Testing
+
+```bash
 python -B -m pytest -o addopts= -p no:cacheprovider -p tests.offline_guard tests/unit tests/integration/test_api.py tests/test_foundation.py --deselect=tests/test_foundation.py::test_env_example_exists
 npm --prefix web test
-npm --prefix web run test:browser
-npm --prefix web run build
 python -B scripts/smoke_completed_workflow.py
 ```
 
-The explicitly deselected foundation test reads an environment template; the offline
-checks above avoid environment files. Browser smoke uses real local solver results
-and labeled road/provider fixtures, blocking external requests. It is not a live
-OSRM availability test. Avoid running research benchmarks concurrently with test or
-build workloads when interpreting runtime.
+## ⚠️ Scope and limitations
 
-## Active architecture and legacy scope
+RouteIQ minimizes **total fleet distance with balanced stop counts**. It does **not** model vehicle capacity, time windows, service times, live traffic or fleet finish time. Heuristics give good solutions, not guaranteed optimal ones.
 
-`web/src/App.tsx` owns instance/draft/job identity; `PlanningWorkspace` synchronizes
-list and map. FastAPI routers call `engine/routing` and `engine/strategies`.
-`FleetProblem` fingerprints the actual immutable matrix, objective and constraints.
-`engine/evaluation` owns reproducible case panels, measurement and paired reports.
-`runs/` is mostly Git-ignored: preserve the local files when backing up research.
+<details>
+<summary><b>Operational notes (click to expand)</b></summary>
 
-`engine/evolution`, `engine/heuristics`, `engine/llm`, and `engine/sandbox` retain the
-older executable-code heuristic workflow and its APIs/artifacts. It is a legacy
-research feature, not the active declarative UI. Restricted builtins are not a secure
-sandbox; process/resource restrictions must fail closed where unavailable. Do not
-expose it to arbitrary public code or claim production isolation.
+- This is a local capstone service. **Do not expose it publicly.** Plans, results and jobs live in memory and are lost on restart. Run a single backend process.
+- Real-road mode needs internet access (OSRM for distances, OpenStreetMap for tiles). If geometry fails, roads are shown as missing, and straight lines are never substituted.
+- Address lookup is not configured. Use the map or enter coordinates.
+- `engine/evolution`, `engine/heuristics`, `engine/llm` and `engine/sandbox` hold an older executable-code workflow kept as a **legacy research feature**. Restricted builtins are not a secure sandbox, so do not expose it to untrusted code.
+- A historical four-arm study did **not** establish an LLM advantage. See `docs/controller-value-evaluation.md`.
 
-The complete previous README, including historical phase notes, is preserved in
-[the dated archive](docs/archive/readme-before-quality-20261126.md).
+</details>
+
+## 📚 Documentation
+
+- [Completed product workflow](docs/completed-product-workflow.md)
+- [Product quality pass](docs/product-quality-pass.md)
+- [Controller value evaluation](docs/controller-value-evaluation.md)
+- [Archived previous README](docs/archive/readme-before-quality-20261126.md)
+
+## 👥 Team
+
+B.Tech CSE capstone project, Group P34.
+
+| Name | Role |
+|---|---|
+| _Your name_ | Backend, OSRM integration and testing |
+| _Teammate name_ | _Role_ |
+| _Teammate name_ | _Role_ |
+
+_Replace the placeholders with real names and roles._
+
+## 🙏 Acknowledgements
+
+[OSRM](https://project-osrm.org/) · [OpenStreetMap](https://www.openstreetmap.org/) · [Ollama](https://ollama.com/) · [FastAPI](https://fastapi.tiangolo.com/) · [React](https://react.dev/) · [Leaflet](https://leafletjs.com/)
